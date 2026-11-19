@@ -59,6 +59,8 @@ export default function DocumentsPage() {
   const [isSnippetDialogOpen, setIsSnippetDialogOpen] = useState(false)
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const [selectedDoc, setSelectedDoc] = useState<Document | null>(null)
+  const [previewSrc, setPreviewSrc] = useState<string | null>(null)
+  const [openingDocId, setOpeningDocId] = useState<string | null>(null)
   const [snippetName, setSnippetName] = useState('')
   const [snippetContent, setSnippetContent] = useState('')
   const [isSavingSnippet, setIsSavingSnippet] = useState(false)
@@ -91,9 +93,53 @@ export default function DocumentsPage() {
     fetchDocuments()
   }, [fetchDocuments])
 
+  // The `documents` bucket is private, so doc.file_url is no longer directly
+  // fetchable — HTML goes through the same-origin /view proxy, everything
+  // else needs a freshly minted signed URL from the server.
+  const getSignedUrl = async (doc: Document): Promise<string> => {
+    const response = await fetch(`/api/documents/${doc.id}/signed-url`)
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}))
+      throw new Error(body.error || 'Failed to load document')
+    }
+    const { url } = await response.json()
+    return url as string
+  }
+
   const handlePreview = async (doc: Document) => {
     setSelectedDoc(doc)
     setIsPreviewOpen(true)
+    setPreviewSrc(null)
+
+    if (doc.file_type.includes('html')) {
+      setPreviewSrc(`/api/documents/${doc.id}/view`)
+      return
+    }
+
+    try {
+      const url = await getSignedUrl(doc)
+      setPreviewSrc(url)
+    } catch (error: any) {
+      toast({ title: 'Preview failed', description: error.message, variant: 'destructive' })
+      setIsPreviewOpen(false)
+    }
+  }
+
+  const handleOpenInNewTab = async (doc: Document) => {
+    if (doc.file_type.includes('html')) {
+      window.open(`/api/documents/${doc.id}/view`, '_blank', 'noopener,noreferrer')
+      return
+    }
+
+    setOpeningDocId(doc.id)
+    try {
+      const url = await getSignedUrl(doc)
+      window.open(url, '_blank', 'noopener,noreferrer')
+    } catch (error: any) {
+      toast({ title: 'Could not open document', description: error.message, variant: 'destructive' })
+    } finally {
+      setOpeningDocId(null)
+    }
   }
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
@@ -117,7 +163,10 @@ export default function DocumentsPage() {
 
       if (uploadError) throw uploadError
 
-      // 2. Get Public URL
+      // 2. The `documents` bucket is private — this URL isn't actually
+      // fetchable, but we store it anyway purely because it encodes the
+      // storage path in a predictable format (see lib/documents-storage.ts).
+      // Real access always goes through a signed URL minted server-side.
       const { data: { publicUrl } } = supabase.storage
         .from('documents')
         .getPublicUrl(filePath)
@@ -225,9 +274,39 @@ export default function DocumentsPage() {
     }
   }
 
+  const MAX_UPLOAD_BYTES = 50 * 1024 * 1024 // 50MB — matches the limit shown in the UI
+
+  const onDropRejected = useCallback((fileRejections: any[]) => {
+    const reasons = fileRejections
+      .flatMap((r) => r.errors.map((e: any) => e.message))
+      .join('; ')
+    toast({
+      title: 'File rejected',
+      description: reasons || 'File type or size not allowed (max 50MB).',
+      variant: 'destructive',
+    })
+  }, [toast])
+
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
+    onDropRejected,
     multiple: false,
+    maxSize: MAX_UPLOAD_BYTES,
+    // Allow-list rather than block-list: covers the asset types this page is
+    // actually used for (charts, drafts, snippets, docs, images), while
+    // ruling out arbitrary/executable file types by default.
+    accept: {
+      'image/*': ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg'],
+      'application/pdf': ['.pdf'],
+      'text/html': ['.html', '.htm'],
+      'text/plain': ['.txt', '.md'],
+      'text/csv': ['.csv'],
+      'application/json': ['.json'],
+      'application/zip': ['.zip'],
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+      'application/vnd.openxmlformats-officedocument.presentationml.presentation': ['.pptx'],
+    },
   })
 
   const handleDelete = async (id: string) => {
@@ -317,7 +396,7 @@ export default function DocumentsPage() {
                     <Button 
                       onClick={handleSaveSnippet} 
                       disabled={isSavingSnippet}
-                      className="w-full bg-gradient-to-r from-purple-500 to-cyan-500 hover:from-purple-600 hover:to-cyan-600 text-white"
+                      className="w-full bg-gradient-to-r from-brand-indigo to-brand-magenta hover:from-brand-indigo-hover hover:to-brand-magenta-hover text-white"
                     >
                       {isSavingSnippet ? 'Saving...' : 'Save & Preview'}
                     </Button>
@@ -327,7 +406,7 @@ export default function DocumentsPage() {
 
               <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
                 <DialogTrigger asChild>
-                  <Button className="bg-gradient-to-r from-purple-500 to-cyan-500 hover:from-purple-600 hover:to-cyan-600 text-white">
+                  <Button className="bg-gradient-to-r from-brand-indigo to-brand-magenta hover:from-brand-indigo-hover hover:to-brand-magenta-hover text-white">
                     <Plus className="w-4 h-4 mr-2" />
                     Upload File
                   </Button>
@@ -343,19 +422,19 @@ export default function DocumentsPage() {
                     {...getRootProps()}
                     className={`mt-4 border-2 border-dashed rounded-xl p-10 flex flex-col items-center justify-center transition-colors cursor-pointer ${
                       isDragActive 
-                        ? 'border-purple-500 bg-purple-500/10' 
-                        : 'border-[#2A0E61] hover:border-purple-500/50 bg-[#030014]'
+                        ? 'border-brand-magenta bg-brand-magenta/10' 
+                        : 'border-[#2A0E61] hover:border-brand-magenta/50 bg-[#030014]'
                     }`}
                   >
                     <input {...getInputProps()} />
                     {uploading ? (
                       <div className="flex flex-col items-center gap-2">
-                        <Loader2 className="w-10 h-10 text-purple-500 animate-spin" />
+                        <Loader2 className="w-10 h-10 text-brand-magenta animate-spin" />
                         <p className="text-sm text-gray-400">Uploading...</p>
                       </div>
                     ) : (
                       <>
-                        <Upload className={`w-10 h-10 mb-4 ${isDragActive ? 'text-purple-500' : 'text-gray-500'}`} />
+                        <Upload className={`w-10 h-10 mb-4 ${isDragActive ? 'text-brand-magenta' : 'text-gray-500'}`} />
                         <p className="text-sm text-center text-gray-400">
                           {isDragActive ? 'Drop the file here' : 'Drag & drop or click to upload'}
                         </p>
@@ -385,7 +464,7 @@ export default function DocumentsPage() {
             <CardContent>
               {loading ? (
                 <div className="flex justify-center py-10">
-                  <Loader2 className="w-8 h-8 text-purple-500 animate-spin" />
+                  <Loader2 className="w-8 h-8 text-brand-magenta animate-spin" />
                 </div>
               ) : filteredDocuments.length === 0 ? (
                 <div className="text-center py-20 text-gray-500">
@@ -395,7 +474,7 @@ export default function DocumentsPage() {
                     <Button 
                       variant="link" 
                       onClick={() => setSearchQuery('')}
-                      className="text-purple-400"
+                      className="text-brand-magenta"
                     >
                       Clear search
                     </Button>
@@ -418,8 +497,8 @@ export default function DocumentsPage() {
                         <TableRow key={doc.id} className="border-[#2A0E61] hover:bg-[#2A0E61]/20">
                           <TableCell className="font-medium text-white">
                             <div className="flex items-center gap-3">
-                              <div className="p-2 rounded bg-purple-500/10">
-                                <File className="w-4 h-4 text-purple-400" />
+                              <div className="p-2 rounded bg-brand-magenta/10">
+                                <File className="w-4 h-4 text-brand-magenta" />
                               </div>
                               <span className="truncate max-w-[200px] md:max-w-[400px]">
                                 {doc.name}
@@ -441,23 +520,22 @@ export default function DocumentsPage() {
                                 variant="ghost"
                                 size="icon"
                                 onClick={() => handlePreview(doc)}
-                                className="text-gray-400 hover:text-purple-400 hover:bg-[#030014]"
+                                className="text-gray-400 hover:text-brand-magenta hover:bg-[#030014]"
                               >
                                 <Eye className="w-4 h-4" />
                               </Button>
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                asChild
+                                disabled={openingDocId === doc.id}
+                                onClick={() => handleOpenInNewTab(doc)}
                                 className="text-gray-400 hover:text-white hover:bg-[#030014]"
                               >
-                                <a 
-                                  href={doc.file_type.includes('html') ? `/api/documents/${doc.id}/view` : doc.file_url} 
-                                  target="_blank" 
-                                  rel="noopener noreferrer"
-                                >
+                                {openingDocId === doc.id ? (
+                                  <Loader2 className="w-4 h-4 animate-spin" />
+                                ) : (
                                   <ExternalLink className="w-4 h-4" />
-                                </a>
+                                )}
                               </Button>
                               <Button
                                 variant="ghost"
@@ -481,7 +559,13 @@ export default function DocumentsPage() {
       </main>
 
       {/* Preview Dialog */}
-      <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
+      <Dialog
+        open={isPreviewOpen}
+        onOpenChange={(open) => {
+          setIsPreviewOpen(open)
+          if (!open) setPreviewSrc(null)
+        }}
+      >
         <DialogContent className="bg-[#1A1A2E] border-[#2A0E61] text-white max-w-[95vw] h-[90vh] flex flex-col p-0">
           <DialogHeader className="p-4 border-b border-[#2A0E61] flex flex-row items-center justify-between">
             <div>
@@ -491,14 +575,16 @@ export default function DocumentsPage() {
               </DialogDescription>
             </div>
           </DialogHeader>
-          <div className="flex-1 bg-white overflow-hidden">
-            {selectedDoc && (
-              <iframe 
-                src={selectedDoc.file_type.includes('html') ? `/api/documents/${selectedDoc.id}/view` : selectedDoc.file_url} 
+          <div className="flex-1 bg-white overflow-hidden flex items-center justify-center">
+            {previewSrc ? (
+              <iframe
+                src={previewSrc}
                 className="w-full h-full border-none"
-                title={selectedDoc.name}
+                title={selectedDoc?.name}
                 sandbox="allow-scripts allow-modals allow-popups allow-forms"
               />
+            ) : (
+              <Loader2 className="w-8 h-8 text-brand-magenta animate-spin" />
             )}
           </div>
         </DialogContent>
