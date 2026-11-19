@@ -52,13 +52,13 @@ export default function AppShowcase() {
       <div className="max-w-[1400px] mx-auto px-4">
         {/* Header */}
         <div className="text-center mb-16">
-          <p className="text-xs font-semibold tracking-[0.3em] uppercase text-purple-400 mb-3">
+          <p className="text-xs font-semibold tracking-[0.3em] uppercase text-brand-magenta mb-3">
             Our Work
           </p>
           <h2 className="text-3xl md:text-4xl font-light text-white mb-3">
             Portfolio
           </h2>
-          <div className="w-12 h-[1px] bg-gradient-to-r from-transparent via-purple-500 to-transparent mx-auto" />
+          <div className="w-12 h-[1px] bg-gradient-to-r from-transparent via-brand-magenta to-transparent mx-auto" />
         </div>
 
         <div className="space-y-6">
@@ -98,7 +98,7 @@ function ScrollingRow({ apps, direction, speed }: ScrollingRowProps) {
           <div
             key={`${app.id}-${index}`}
             onClick={() => handleLogoClick(app)}
-            className={`flex-shrink-0 relative flex flex-col items-center justify-center gap-3 w-28 md:w-36 rounded-2xl bg-white/[0.03] backdrop-blur-sm border border-white/[0.06] py-6 transition-all duration-500 hover:bg-white/[0.07] hover:border-white/[0.15] hover:scale-[1.03] ${
+            className={`showcase-card flex-shrink-0 relative flex flex-col items-center justify-center gap-3 w-28 md:w-36 rounded-2xl bg-white/[0.03] backdrop-blur-sm border border-white/[0.06] py-6 transition-all duration-500 hover:bg-white/[0.07] hover:border-transparent hover:scale-[1.03] ${
               app.app_url ? 'cursor-pointer' : ''
             }`}
             title={app.app_name}
@@ -119,8 +119,8 @@ function ScrollingRow({ apps, direction, speed }: ScrollingRowProps) {
       </div>
 
       {/* Fade edges */}
-      <div className="absolute top-0 left-0 w-24 md:w-40 h-full bg-gradient-to-r from-[#0A1628] to-transparent pointer-events-none z-10" />
-      <div className="absolute top-0 right-0 w-24 md:w-40 h-full bg-gradient-to-l from-[#0A1628] to-transparent pointer-events-none z-10" />
+      <div className="absolute top-0 left-0 w-24 md:w-40 h-full bg-gradient-to-r from-[#0D0620] to-transparent pointer-events-none z-10" />
+      <div className="absolute top-0 right-0 w-24 md:w-40 h-full bg-gradient-to-l from-[#0D0620] to-transparent pointer-events-none z-10" />
     </div>
   )
 }
