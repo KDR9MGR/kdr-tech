@@ -17,18 +17,16 @@ import { SITE_MODE, TRACKS, type Track } from "@/lib/theme/config";
  *   visitors who have already engaged with the site; for everyone else the
  *   track starts on the first click / key / tap, and a small prompt says so.
  *   (A scroll is not a gesture a browser accepts.)
- * - The floating button pauses/resumes. The choice is remembered, and a
- *   visitor who switched it off never gets the YouTube embeds loaded again.
+ * - The floating button pauses/resumes. The choice lasts for this page load
+ *   only: the next visit starts with sound again.
  * - While the shadow raises its hand the music ducks, then the shockwave
  *   brings the other world's track in over it.
  */
 
 const YT_ORIGIN = "https://www.youtube.com";
 const VOLUME = 40; // 0-100: background level, not foreground
-const LOAD_DELAY_MS = 1200; // keep the heavy embed off the critical path
 const SECOND_DECK_DELAY_MS = 2500; // after the first deck is up
 const BLOCKED_AFTER_MS = 2500; // autoplay counts as refused if nothing plays by then
-const STORAGE_KEY = "kdr-music";
 const CROSSFADE_IN_MS = 2200;
 const CROSSFADE_OUT_MS = 1600;
 
@@ -146,17 +144,11 @@ const BackgroundMusic = () => {
     setLoadPlayer(true);
   }, []);
 
-  // Read the saved preference, then load the first deck a moment after load.
+  // Load the first deck as soon as the page is up, so sound starts right away
+  // wherever the browser allows it.
   useEffect(() => {
-    let isOff = false;
-    try {
-      isOff = localStorage.getItem(STORAGE_KEY) === "off";
-    } catch {}
-    setOff(isOff);
     setMounted(true);
-    if (isOff) return;
-    const t = window.setTimeout(startLoading, LOAD_DELAY_MS);
-    return () => window.clearTimeout(t);
+    startLoading();
   }, [startLoading]);
 
   // Bring up the second deck (the other world's track) once the first is alive.
@@ -411,9 +403,6 @@ const BackgroundMusic = () => {
     const turnOff = playing;
     setOff(turnOff);
     offRef.current = turnOff;
-    try {
-      localStorage.setItem(STORAGE_KEY, turnOff ? "off" : "on");
-    } catch {}
     if (turnOff) {
       decks.current.forEach((d) => window.clearInterval(d.fade));
       switching.current = false;
@@ -424,7 +413,7 @@ const BackgroundMusic = () => {
       setVol(cur, level(decks.current[cur].track));
       command(cur, "playVideo");
     } else {
-      startLoading(); // first play after opting out: the embed autoplays on mount
+      startLoading(); // clicked before the player existed: it autoplays on mount
     }
   };
 

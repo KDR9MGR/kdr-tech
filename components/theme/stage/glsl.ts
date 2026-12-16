@@ -68,7 +68,8 @@ vec3 finish(vec3 col, vec2 fragUV, vec3 shadowTint, vec3 highTint){
   col = mix(col, col*highTint, lum*.6);
   vec2 c = fragUV - .5;
   col *= 1. - dot(c, c)*1.15;
-  col += (hash21(gl_FragCoord.xy + fract(u_time)*173.) - .5)*.032;
+  // just enough grain to hide banding: at 30 frames a second more reads as noise
+  col += (hash21(gl_FragCoord.xy + fract(u_time)*173.) - .5)*.012;
   return col*u_intro;
 }
 `;

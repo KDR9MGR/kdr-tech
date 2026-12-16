@@ -18,10 +18,9 @@ import { DOOM_FRAG, DUNE_FRAG, VERT } from "./glsl";
  *
  * It shares the GPU with whatever else the visitor is doing (a film on a second
  * screen, say), so it keeps its appetite small: it draws only while the hero is
- * on screen and the tab is visible, at a capped frame rate (lower still when the
- * window is not focused) and a capped resolution, which it scales down further
- * if the GPU is struggling. It falls back to a painted poster (CSS, see
- * theme.css) when WebGL is unavailable.
+ * on screen and the tab is visible, at a capped frame rate and resolution, and
+ * it scales the resolution down further if the GPU is struggling. It falls back
+ * to a painted poster (CSS, see theme.css) when WebGL is unavailable.
  */
 
 type ProgramInfo = {
@@ -50,12 +49,16 @@ const BURST_S = 2.8;
 const TIMELAPSE_S = 10;
 
 /** Frames a second, however fast the display refreshes. */
-const FPS_FOCUSED = 30;
-const FPS_UNFOCUSED = 15;
+const FPS = 30;
 
-/** Most pixels ever shaded per frame (CSS scales the canvas up to fit). */
-const MAX_PIXELS_WIDE = 1.0e6;
+/**
+ * Most pixels ever shaded per frame (CSS scales the canvas up to fit). Much
+ * below this and a 1080p screen shows it as soft and grainy.
+ */
+const MAX_PIXELS_WIDE = 1.7e6;
 const MAX_PIXELS_SMALL = 0.8e6;
+/** How far a struggling GPU may scale the capped size down. */
+const MIN_QUALITY = 0.7;
 
 /** A frame slower than this (ms) lowers the resolution; faster raises it again. */
 const SLOW_FRAME_MS = 12;
@@ -361,8 +364,8 @@ export default function WorldCanvas() {
         slow = 0;
         fast = 0;
       }
-      if (slow >= 2 && quality > 0.5) {
-        quality = Math.max(0.5, quality * 0.8);
+      if (slow >= 2 && quality > MIN_QUALITY) {
+        quality = Math.max(MIN_QUALITY, quality * 0.8);
         slow = 0;
         resize = true;
       } else if (fast >= 6 && quality < 1) {
@@ -377,8 +380,7 @@ export default function WorldCanvas() {
       if (!running) return;
       // The display may tick at 144Hz or more: skip the ticks we don't need.
       // (The 1ms of slack stops a 60Hz display from landing a tick late.)
-      const fps = document.hasFocus() ? FPS_FOCUSED : FPS_UNFOCUSED;
-      if (now - lastMs >= 1000 / fps - 1) draw(now);
+      if (now - lastMs >= 1000 / FPS - 1) draw(now);
       raf = requestAnimationFrame(loop);
     };
     const start = () => {
