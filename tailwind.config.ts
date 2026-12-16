@@ -13,8 +13,11 @@ const config: Config = {
         display: ['var(--font-display)', 'Impact', 'system-ui', 'sans-serif'],
       },
       backgroundImage: {
-        'vice-sunset': 'linear-gradient(135deg, #FFC857 0%, #FF8A3D 45%, #F0328A 100%)',
-        'vice-btn': 'linear-gradient(90deg, #E8307F 0%, #FF5A4E 100%)',
+        // Theme-aware: the stops are CSS variables swapped per theme (see the
+        // [data-theme] blocks in app/globals.css).
+        'theme-sunrise':
+          'linear-gradient(135deg, rgb(var(--c-sun)) 0%, rgb(var(--c-warm)) 45%, rgb(var(--c-accent)) 100%)',
+        'theme-btn': 'linear-gradient(90deg, rgb(var(--c-accent)) 0%, rgb(var(--c-accent-2)) 100%)',
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
         'gradient-conic': 'conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))'
       },
@@ -24,29 +27,37 @@ const config: Config = {
         sm: 'calc(var(--radius) - 4px)'
       },
       colors: {
-        // GTA VI / Vice City theme. The `brand-*` keys are kept (existing
-        // classes like `hover:border-brand-magenta` still resolve) but now
-        // point at the sunset palette: pink replaces the old logo indigo,
-        // teal replaces the old logo cyan.
-        brand: {
-          cyan: '#22D3C5',
-          indigo: '#F0328A',
-          'indigo-hover': '#D01F74',
-          magenta: '#F0328A',
-          'magenta-hover': '#D01F74',
+        // Public-site theme tokens. Each one is an "R G B" triplet in a CSS
+        // variable (--c-*) so opacity modifiers keep working
+        // (`bg-theme-accent/20`). The values change with `data-theme`
+        // (vice | doomsday | dune) — see app/globals.css.
+        theme: {
+          night: 'rgb(var(--c-night) / <alpha-value>)', // page background
+          deep: 'rgb(var(--c-deep) / <alpha-value>)', // darkest silhouettes
+          card: 'rgb(var(--c-card) / <alpha-value>)', // raised surface
+          'card-deep': 'rgb(var(--c-card-deep) / <alpha-value>)',
+          line: 'rgb(var(--c-line) / <alpha-value>)', // borders
+          haze: 'rgb(var(--c-haze) / <alpha-value>)', // muted text
+          'haze-dim': 'rgb(var(--c-haze-dim) / <alpha-value>)',
+          cream: 'rgb(var(--c-cream) / <alpha-value>)', // soft light text
+          accent: 'rgb(var(--c-accent) / <alpha-value>)', // primary brand colour
+          'accent-hover': 'rgb(var(--c-accent-hover) / <alpha-value>)',
+          'accent-soft': 'rgb(var(--c-accent-soft) / <alpha-value>)',
+          'accent-2': 'rgb(var(--c-accent-2) / <alpha-value>)',
+          'on-accent': 'rgb(var(--c-on-accent) / <alpha-value>)', // text on an accent fill
+          warm: 'rgb(var(--c-warm) / <alpha-value>)',
+          sun: 'rgb(var(--c-sun) / <alpha-value>)',
+          cool: 'rgb(var(--c-cool) / <alpha-value>)',
+          'cool-soft': 'rgb(var(--c-cool-soft) / <alpha-value>)',
         },
-        vice: {
-          pink: '#F0328A',
-          'pink-hover': '#D01F74',
-          orange: '#FF8A3D',
-          sun: '#FFC857',
-          teal: '#22D3C5',
-          night: '#0D0620',
-          deep: '#070314',
-          card: '#1A0C3D',
-          dusk: '#43226F',
-          haze: '#C0B3DA',
-          cream: '#FFF1E8',
+        // Legacy keys from the GTA VI pass: existing classes such as
+        // `hover:border-brand-magenta` keep resolving, now theme-aware.
+        brand: {
+          cyan: 'rgb(var(--c-cool) / <alpha-value>)',
+          indigo: 'rgb(var(--c-accent) / <alpha-value>)',
+          'indigo-hover': 'rgb(var(--c-accent-hover) / <alpha-value>)',
+          magenta: 'rgb(var(--c-accent) / <alpha-value>)',
+          'magenta-hover': 'rgb(var(--c-accent-hover) / <alpha-value>)',
         },
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',

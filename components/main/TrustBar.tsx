@@ -22,27 +22,27 @@ const badges = [
 
 const TrustBar = () => {
   return (
-    <section className="w-full border-y border-[#43226F] bg-[#1A0C3D]/60 py-8">
+    <section className="w-full border-y border-theme-line bg-theme-card/60 py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <p className="text-center text-xs font-semibold tracking-[0.2em] uppercase text-[#C0B3DA] mb-6">
+        <p className="text-center text-xs font-semibold tracking-[0.2em] uppercase text-theme-haze mb-6">
           Trusted by founders across
         </p>
         <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-10 mb-6">
           {countries.map((c) => (
             <span
               key={c.name}
-              className="flex items-center gap-2 text-sm font-medium text-[#FFF1E8]"
+              className="flex items-center gap-2 text-sm font-medium text-theme-cream"
             >
               <span className="text-lg">{c.flag}</span>
               {c.name}
             </span>
           ))}
         </div>
-        <div className="border-t border-[#43226F] pt-6 flex flex-wrap items-center justify-center gap-4 sm:gap-8">
+        <div className="border-t border-theme-line pt-6 flex flex-wrap items-center justify-center gap-4 sm:gap-8">
           {badges.map((b) => (
             <span
               key={b.label}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0D0620] border border-[#43226F] rounded-full text-xs font-medium text-[#C0B3DA]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-theme-night border border-theme-line rounded-full text-xs font-medium text-theme-haze"
             >
               <span>{b.icon}</span>
               {b.label}

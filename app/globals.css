@@ -56,134 +56,298 @@ html {
 .animate-fade-in-up { animation: fadeInUp 0.6s ease forwards; }
 
 /* =====================================================
+   THEME TOKENS
+   -----------------------------------------------------
+   Every public-site colour is a CSS variable holding an
+   "R G B" triplet, so Tailwind (`bg-theme-accent/20`) and plain CSS
+   (`rgb(var(--c-accent) / .3)`) can both use it with an alpha.
+
+   The `data-theme` attribute is set by components/theme/ThemeProvider
+   (on the public wrapper and mirrored on <html>):
+     vice      GTA VI sunset   (also the fallback, so /admin is unchanged)
+     doomsday  Latveria at dusk: gunmetal ground, tarnished gold, cloak green
+     dune      Arrakis ochre, spice orange and Fremen blue on dark sand
+   ===================================================== */
+:root,
+[data-theme="vice"] {
+  --c-night: 13 6 32;
+  --c-deep: 7 3 20;
+  --c-card: 26 12 61;
+  --c-card-deep: 18 8 40;
+  --c-line: 67 34 111;
+  --c-haze: 192 179 218;
+  --c-haze-dim: 148 132 184;
+  --c-cream: 255 241 232;
+  --c-accent: 240 50 138;
+  --c-accent-hover: 208 31 116;
+  --c-accent-soft: 255 154 200;
+  --c-accent-2: 255 90 78;
+  --c-on-accent: 255 255 255;
+  --c-warm: 255 138 61;
+  --c-sun: 255 200 87;
+  --c-cool: 34 211 197;
+  --c-cool-soft: 140 245 232;
+  /* heading-gradient stops */
+  --c-g1: 255 200 87;
+  --c-g2: 255 138 61;
+  --c-g3: 240 50 138;
+  /* ambient page glow (three radial washes) */
+  --c-amb1: 240 50 138;
+  --c-amb2: 34 211 197;
+  --c-amb3: 255 138 61;
+  --amb-a: 1;
+}
+
+[data-theme="doomsday"] {
+  /* Latveria at dusk: gunmetal ground, tarnished gold for action, cloak-green
+     for energy. Gold carries the interface; green is kept for the eclipse. */
+  --c-night: 12 17 18;
+  --c-deep: 7 10 11;
+  --c-card: 21 29 30;
+  --c-card-deep: 15 21 22;
+  --c-line: 50 64 62;
+  --c-haze: 170 186 180;
+  --c-haze-dim: 126 144 138;
+  --c-cream: 238 241 232;
+  --c-accent: 201 165 91;
+  --c-accent-hover: 219 187 120;
+  --c-accent-soft: 238 218 168;
+  --c-accent-2: 152 114 54;
+  --c-on-accent: 24 17 6;
+  --c-warm: 214 150 70;
+  --c-sun: 240 214 150;
+  --c-cool: 111 191 154;
+  --c-cool-soft: 168 224 196;
+  --c-g1: 238 218 168;
+  --c-g2: 201 165 91;
+  --c-g3: 111 191 154;
+  --c-amb1: 31 77 58;
+  --c-amb2: 201 165 91;
+  --c-amb3: 31 77 58;
+  --amb-a: 0.4;
+}
+
+[data-theme="dune"] {
+  --c-night: 19 13 8;
+  --c-deep: 11 7 4;
+  --c-card: 33 22 12;
+  --c-card-deep: 25 15 8;
+  --c-line: 77 55 32;
+  --c-haze: 211 190 159;
+  --c-haze-dim: 162 140 108;
+  --c-cream: 248 235 213;
+  --c-accent: 240 138 50;
+  --c-accent-hover: 212 115 31;
+  --c-accent-soft: 255 192 137;
+  --c-accent-2: 224 106 40;
+  --c-on-accent: 27 14 4;
+  --c-warm: 224 176 96;
+  --c-sun: 255 217 143;
+  --c-cool: 77 179 230;
+  --c-cool-soft: 166 221 245;
+  --c-g1: 255 217 143;
+  --c-g2: 240 138 50;
+  --c-g3: 214 84 40;
+  --c-amb1: 240 138 50;
+  --c-amb2: 77 179 230;
+  --c-amb3: 224 176 96;
+  --amb-a: 0.4;
+}
+
+/* Heading face per theme. The font variables are declared on <body>
+   (app/layout.tsx), so this is scoped to the wrapper, which sits inside it. */
+.site-theme[data-theme="vice"] {
+  --font-display: var(--font-display-vice);
+  --display-weight: 400;
+  --display-track: 0.005em;
+}
+.site-theme[data-theme="doomsday"] {
+  --font-display: var(--font-display-doomsday);
+  --display-weight: 800;
+  --display-track: -0.015em;
+}
+.site-theme[data-theme="dune"] {
+  --font-display: var(--font-display-dune);
+  --display-weight: 400;
+  --display-track: 0.02em;
+}
+
+/* Browser chrome follows the theme (the attribute is mirrored on <html>). */
+html[data-theme] body {
+  background-color: rgb(var(--c-night));
+}
+
+/* =====================================================
    GRADIENT TEXT UTILITY
    ===================================================== */
-/* GTA VI / Vice City palette: sun yellow -> sunset orange -> hot pink.
-   `.text-gradient-blue` keeps its old name (it is referenced all over the
-   public pages) but is now the sunset gradient. */
+/* `.text-gradient-blue` keeps its old name (it is referenced all over the
+   public pages); it is now the theme's three-stop heading gradient. */
 .text-gradient-blue {
-  background: linear-gradient(100deg, #FFC857 0%, #FF8A3D 42%, #F0328A 100%);
+  background: linear-gradient(
+    100deg,
+    rgb(var(--c-g1)) 0%,
+    rgb(var(--c-g2)) 42%,
+    rgb(var(--c-g3)) 100%
+  );
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 22px rgba(240, 50, 138, 0.35));
+  filter: drop-shadow(0 0 22px rgb(var(--c-accent) / 0.35));
 }
 
-/* Full-range gradient: teal (Vice water) -> pink -> orange. */
+/* Full-range gradient: cool -> accent -> warm. */
 .text-gradient-brand {
-  background: linear-gradient(135deg, #22D3C5 0%, #F0328A 55%, #FF8A3D 100%);
+  background: linear-gradient(
+    135deg,
+    rgb(var(--c-cool)) 0%,
+    rgb(var(--c-accent)) 55%,
+    rgb(var(--c-warm)) 100%
+  );
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .text-gradient-green {
-  background: linear-gradient(135deg, #22D3C5 0%, #8CF5E8 100%);
+  background: linear-gradient(135deg, rgb(var(--c-cool)) 0%, rgb(var(--c-cool-soft)) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 20px rgba(34, 211, 197, 0.35));
+  filter: drop-shadow(0 0 20px rgb(var(--c-cool) / 0.35));
 }
 
 /* =====================================================
    CARD GLOW ON HOVER
    ===================================================== */
 .card-glow:hover {
-  /* #F0328A hot pink */
-  box-shadow: 0 0 0 1px rgba(240, 50, 138, 0.5), 0 8px 32px rgba(240, 50, 138, 0.18);
+  box-shadow: 0 0 0 1px rgb(var(--c-accent) / 0.5), 0 8px 32px rgb(var(--c-accent) / 0.18);
 }
 
 /* =====================================================
    SHOWCASE CARD — gradient highlight on hover
    ===================================================== */
-/* Layered coloured box-shadows (teal -> pink -> orange), offset to read as a
-   soft directional neon glow rather than a flat single-colour ring.
-   Deliberately not a literal gradient border (border-image ignores
-   border-radius, and a gradient painted via a pseudo-element would sit
-   behind this card's own backdrop-blur) — box-shadow paints on top and stays
-   crisp regardless of the card's backdrop-filter.
-   rgb(34,211,197)=#22D3C5 teal, rgb(240,50,138)=#F0328A pink,
-   rgb(255,138,61)=#FF8A3D orange */
+/* Layered coloured box-shadows (cool -> accent -> warm), offset to read as a
+   soft directional glow rather than a flat single-colour ring. Deliberately
+   not a literal gradient border (border-image ignores border-radius) —
+   box-shadow paints on top and stays crisp over the card's backdrop-blur. */
 .showcase-card {
   transition: box-shadow 0.4s ease;
 }
 .showcase-card:hover {
   box-shadow:
-    0 0 0 1px rgba(240, 50, 138, 0.65),
-    -6px 6px 20px -6px rgba(34, 211, 197, 0.35),
-    6px -6px 20px -6px rgba(255, 138, 61, 0.4),
-    0 8px 28px -6px rgba(240, 50, 138, 0.35);
+    0 0 0 1px rgb(var(--c-accent) / 0.65),
+    -6px 6px 20px -6px rgb(var(--c-cool) / 0.35),
+    6px -6px 20px -6px rgb(var(--c-warm) / 0.4),
+    0 8px 28px -6px rgb(var(--c-accent) / 0.35);
 }
 
 /* =====================================================
-   GTA VI / VICE CITY THEME  (scoped to .vice-theme, see
-   app/(public)/layout.tsx — the admin area is not affected)
+   PUBLIC-SITE WRAPPER  (see app/(public)/layout.tsx and
+   components/theme/ThemeProvider.tsx — the admin area is not affected)
    ===================================================== */
-.vice-theme {
+.site-theme {
   position: relative;
   isolation: isolate;
+  background-color: rgb(var(--c-night));
 }
 
-/* Fixed ambient sunset glow behind the whole page. */
-.vice-theme::before {
+/* Fixed ambient glow behind the whole page. */
+.site-theme::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(60rem 40rem at 6% -8%, rgba(240, 50, 138, 0.16), transparent 62%),
-    radial-gradient(50rem 36rem at 102% 38%, rgba(34, 211, 197, 0.09), transparent 62%),
-    radial-gradient(54rem 40rem at -4% 96%, rgba(255, 138, 61, 0.09), transparent 62%);
+    radial-gradient(60rem 40rem at 6% -8%, rgb(var(--c-amb1) / calc(0.16 * var(--amb-a, 1))), transparent 62%),
+    radial-gradient(50rem 36rem at 102% 38%, rgb(var(--c-amb2) / calc(0.09 * var(--amb-a, 1))), transparent 62%),
+    radial-gradient(54rem 40rem at -4% 96%, rgb(var(--c-amb3) / calc(0.09 * var(--amb-a, 1))), transparent 62%);
 }
 
-/* Poster-style display face for headings. Bowlby One has a single weight, so
-   turn off synthesised bold from Tailwind's font-bold. Legal pages have
-   plain <h2>s inside prose, which also pick this up. */
-.vice-theme :is(h1, h2) {
+/* Display face for headings. These faces have a single weight, so turn off
+   synthesised bold from Tailwind's font-bold. Legal pages have plain <h2>s
+   inside prose, which also pick this up. */
+.site-theme :is(h1, h2) {
   font-family: var(--font-display), Impact, system-ui, sans-serif;
-  font-weight: 400;
+  font-weight: var(--display-weight, 400);
   font-synthesis: none;
-  letter-spacing: 0.005em;
+  letter-spacing: var(--display-track, 0.005em);
 }
 
-.vice-theme ::selection {
-  background: #F0328A;
-  color: #fff;
+.site-theme ::selection {
+  background: rgb(var(--c-accent));
+  color: rgb(var(--c-on-accent));
 }
 
-/* Pink -> orange scrollbar on a dark track (WebKit + Firefox). */
+/* Accent -> warm scrollbar on a dark track (WebKit + Firefox). */
 html {
-  scrollbar-color: #F0328A #0D0620;
+  scrollbar-color: rgb(var(--c-accent)) rgb(var(--c-night));
 }
 html::-webkit-scrollbar {
   width: 11px;
 }
 html::-webkit-scrollbar-track {
-  background: #0D0620;
+  background: rgb(var(--c-night));
 }
 html::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #F0328A, #FF8A3D);
+  background: linear-gradient(180deg, rgb(var(--c-accent)), rgb(var(--c-warm)));
   border-radius: 9999px;
-  border: 2px solid #0D0620;
+  border: 2px solid rgb(var(--c-night));
 }
 
-/* Neon glow helpers */
-.neon-pink {
-  box-shadow: 0 0 0 1px rgba(240, 50, 138, 0.55), 0 0 24px rgba(240, 50, 138, 0.35);
+/* Glow helpers */
+.neon-accent {
+  box-shadow: 0 0 0 1px rgb(var(--c-accent) / 0.55), 0 0 24px rgb(var(--c-accent) / 0.35);
 }
-.neon-teal {
-  box-shadow: 0 0 0 1px rgba(34, 211, 197, 0.5), 0 0 24px rgba(34, 211, 197, 0.3);
+.neon-cool {
+  box-shadow: 0 0 0 1px rgb(var(--c-cool) / 0.5), 0 0 24px rgb(var(--c-cool) / 0.3);
 }
 
-/* Hot-pink -> orange hairline used as a section accent. */
-.vice-rule {
+/* ---- Doomsday and Dune: restraint ------------------------------------------
+   The GTA look is all neon glow. The film worlds are lit by their scenes, so the
+   interface drops the glows for hairlines and a plain shadow. */
+.site-theme:not([data-theme="vice"]) :is(.text-gradient-blue, .text-gradient-green) {
+  filter: none;
+}
+.site-theme:not([data-theme="vice"]) .neon-accent {
+  box-shadow: 0 0 0 1px rgb(var(--c-accent) / 0.5);
+}
+.site-theme:not([data-theme="vice"]) .neon-cool {
+  box-shadow: 0 0 0 1px rgb(var(--c-cool) / 0.45);
+}
+.site-theme:not([data-theme="vice"]) .card-glow:hover,
+.site-theme:not([data-theme="vice"]) .showcase-card:hover {
+  box-shadow: 0 0 0 1px rgb(var(--c-accent) / 0.55), 0 14px 32px -14px rgb(0 0 0 / 0.7);
+}
+.site-theme:not([data-theme="vice"]) .vice-only {
+  display: none;
+}
+
+/* ---- Shape language ---------------------------------------------------------
+   Doomsday is plated and hard-edged; Dune is weathered and soft. Same markup,
+   different corners. (rounded-full stays round: avatars, dots, pills.) */
+.site-theme[data-theme="doomsday"] :is(.rounded-lg, .rounded-xl) { border-radius: 2px; }
+.site-theme[data-theme="doomsday"] :is(.rounded-2xl, .rounded-3xl) { border-radius: 4px; }
+.site-theme[data-theme="dune"] .rounded-lg { border-radius: 0.625rem; }
+.site-theme[data-theme="dune"] .rounded-xl { border-radius: 0.875rem; }
+.site-theme[data-theme="dune"] .rounded-2xl { border-radius: 1.375rem; }
+.site-theme[data-theme="dune"] .rounded-3xl { border-radius: 2rem; }
+
+/* Accent -> warm hairline used as a section accent. */
+.theme-rule {
   height: 2px;
-  background: linear-gradient(90deg, transparent, #F0328A 30%, #FF8A3D 70%, transparent);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(var(--c-accent)) 30%,
+    rgb(var(--c-warm)) 70%,
+    transparent
+  );
   opacity: 0.8;
 }
 
-/* Hero: slowly twinkling stars + heat-shimmer on the sun */
+/* GTA VI hero artwork (components/main/ViceScene.tsx): twinkling stars and a
+   heat-shimmer on the sun. */
 @keyframes vice-twinkle {
   0%, 100% { opacity: 0.25; }
   50%      { opacity: 0.95; }
@@ -202,20 +366,20 @@ html::-webkit-scrollbar-thumb {
   animation: vice-sun-pulse 6s ease-in-out infinite;
 }
 /* Background-music button: tiny equalizer bars while the track plays */
-@keyframes vice-eq {
+@keyframes theme-eq {
   0%, 100% { transform: scaleY(0.3); }
   50%      { transform: scaleY(1); }
 }
-.vice-eq-bar {
+.theme-eq-bar {
   transform-origin: bottom;
-  animation: vice-eq 0.9s ease-in-out infinite;
+  animation: theme-eq 0.9s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
   .vice-star,
   .vice-sun-pulse {
     animation: none;
   }
-  .vice-eq-bar {
+  .theme-eq-bar {
     animation: none;
     transform: scaleY(0.7);
   }

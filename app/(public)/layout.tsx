@@ -2,6 +2,7 @@ import Navbar from "@/components/main/Navbar"
 import Footer from "@/components/main/Footer"
 import WhatsAppButton from "@/components/main/WhatsAppButton"
 import BackgroundMusic from "@/components/main/BackgroundMusic"
+import ThemeProvider from "@/components/theme/ThemeProvider"
 
 export default function PublicLayout({
   children,
@@ -9,15 +10,16 @@ export default function PublicLayout({
   children: React.ReactNode
 }) {
   return (
-    // `vice-theme` scopes the GTA VI look (display font, ambient sunset glow,
-    // scrollbar, selection colour — see app/globals.css) to the public site so
-    // the admin area is unaffected.
-    <div className="vice-theme">
+    // ThemeProvider renders the `.site-theme` wrapper and runs the
+    // Doomsday <-> Dune loop (see components/theme/ThemeProvider.tsx). The
+    // theme, its heading font, glow and scenes are all scoped to this wrapper
+    // so the admin area is unaffected.
+    <ThemeProvider>
       <Navbar />
       {children}
       <Footer />
       <WhatsAppButton />
       <BackgroundMusic />
-    </div>
+    </ThemeProvider>
   )
 }

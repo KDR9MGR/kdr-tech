@@ -25,7 +25,7 @@ const HeroContent = () => {
           variants={slideInFromTop}
           className="Welcome-box py-[8px] px-[7px] border border-[#7042f88b] opacity-[0.9] flex items-center"
         >
-          <SparklesIcon className="text-[#FF9AC8] mr-[10px] h-5 w-5" />
+          <SparklesIcon className="text-theme-accent-soft mr-[10px] h-5 w-5" />
           <h1 className="Welcome-text text-[13px]">
             Flutter | App Developer | UI/UX Designer
           </h1>
@@ -59,7 +59,7 @@ const HeroContent = () => {
           href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="py-4 px-8 bg-pink-500 text-center text-white cursor-pointer rounded-full max-w-[250px] text-lg"
+          className="py-4 px-8 bg-theme-accent text-center text-theme-on-accent cursor-pointer rounded-full max-w-[250px] text-lg"
         >
           Get In Touch
         </motion.a>

@@ -9,7 +9,7 @@ interface Props {
 
 const ProjectCard = ({ src, title, description }: Props) => {
   return (
-    <div className="relative overflow-hidden rounded-lg shadow-lg border border-[#43226F]">
+    <div className="relative overflow-hidden rounded-lg shadow-lg border border-theme-line">
       <Image
         src={src}
         alt={title}
