@@ -1,0 +1,352 @@
+/* =====================================================================
+   DOOMSDAY <-> DUNE
+   ---------------------------------------------------------------------
+   The scenes are drawn by the hero's WebGL stage (components/theme/stage).
+   This file holds what the stage does not: the overlay (captions, shockwave
+   ring, rift seam), the two reveal transitions, the hero's poster / scrim /
+   dial, and reduced-motion rules. Everything is keyed off `data-phase` and
+   `data-theme` on the `.site-theme` wrapper:
+
+     doom -> approach -> cast ==shockwave==> dune -> timelapse -> rift ==doors==> doom
+   ===================================================================== */
+
+:root {
+  --vt-ease: cubic-bezier(0.22, 0.7, 0.2, 1);
+}
+
+/* ------------------------------------------------------------- 1 overlay */
+
+.cine {
+  /* The eclipse stays green and the shockwave stays warm in either world. */
+  --doom: 90 232 160;
+  --doom-soft: 190 255 222;
+  --flare: 255 206 140;
+  --flare-core: 255 242 214;
+  position: fixed;
+  inset: 0;
+  z-index: 45; /* under the navbar (50) and the floating buttons (100) */
+  pointer-events: none;
+  overflow: hidden;
+}
+.cine > * {
+  position: absolute;
+}
+
+@keyframes cine-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ---------------------------------------------------------- 2 captions */
+
+.cine-caption {
+  left: 0;
+  right: 0;
+  bottom: 10vh;
+  display: grid;
+  place-items: center;
+}
+.cap {
+  grid-area: 1 / 1;
+  opacity: 0;
+  white-space: nowrap;
+  font-family: var(--font-display), Georgia, serif;
+  font-style: italic;
+  font-weight: 500;
+  font-synthesis: none;
+  font-size: clamp(18px, 2.1vw, 26px);
+  letter-spacing: 0.01em;
+  color: rgb(var(--c-cream));
+  text-shadow: 0 2px 22px rgb(0 0 0 / 0.85), 0 0 2px rgb(0 0 0 / 0.6);
+}
+/* Dune's face has no italic, so it stays upright and a little wider. */
+.site-theme[data-theme="dune"] .cap {
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+}
+@keyframes cine-cap {
+  0%   { opacity: 0; transform: translateY(6px); filter: blur(4px); }
+  16%  { opacity: 1; transform: none; filter: blur(0); }
+  84%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+.site-theme[data-phase="approach"] .cap-approach { animation: cine-cap 6s ease 3.2s both; }
+.site-theme[data-phase="cast"] .cap-cast { animation: cine-cap 2.6s ease both; }
+.site-theme[data-phase="dune"] .cap-dune { animation: cine-cap 6s ease 1.4s both; }
+.site-theme[data-phase="rift"] .cap-rift { animation: cine-cap 2.4s ease both; }
+
+/* The year ticks up while time races past (integer custom property). */
+@property --yr {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+@keyframes cine-year {
+  from { --yr: 0; }
+  to   { --yr: 10191; }
+}
+.cap-year {
+  counter-reset: yr var(--yr);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.14em !important;
+}
+.cap-year::after {
+  content: counter(yr) " A.G.";
+}
+.site-theme[data-phase="timelapse"] .cap-year {
+  animation:
+    cine-cap 10s ease both,
+    cine-year 9s cubic-bezier(0.3, 0.1, 0.2, 1) both;
+}
+
+/* ------------------------------------------------------------ 3 reveals */
+
+/* Take over the default cross-fade: the new world is revealed by a clip-path. */
+:root[data-vt]::view-transition-old(root),
+:root[data-vt]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+:root[data-vt="shockwave"]::view-transition-new(root) {
+  animation: vt-circle 1.7s var(--vt-ease) both;
+}
+:root[data-vt="rift"]::view-transition-new(root) {
+  animation: vt-doors 1.3s var(--vt-ease) both;
+}
+@keyframes vt-circle {
+  from { clip-path: circle(0px at var(--vt-x) var(--vt-y)); }
+  to   { clip-path: circle(var(--vt-r) at var(--vt-x) var(--vt-y)); }
+}
+@keyframes vt-doors {
+  from { clip-path: inset(var(--vt-y) 0 calc(100% - var(--vt-y)) 0); }
+  to   { clip-path: inset(0 0 0 0); }
+}
+
+/* Shockwave: a bright ring riding the leading edge of the circle. It lives in
+   the new world's snapshot, so it sits just inside the clip edge. */
+.cine-ring {
+  left: calc(var(--vt-x, 50vw) - var(--vt-r, 0px));
+  top: calc(var(--vt-y, 50vh) - var(--vt-r, 0px));
+  width: calc(var(--vt-r, 0px) * 2);
+  height: calc(var(--vt-r, 0px) * 2);
+  border-radius: 9999px;
+  opacity: 0;
+  transform: scale(0);
+  background: radial-gradient(
+    circle closest-side,
+    transparent 0,
+    transparent 92%,
+    rgb(var(--flare) / 0.18) 96%,
+    rgb(var(--flare) / 0.8) 99%,
+    rgb(var(--flare-core)) 99.6%,
+    transparent 100%
+  );
+}
+@keyframes cine-ring {
+  0%   { opacity: 1; transform: scale(0); }
+  60%  { opacity: 1; }
+  100% { opacity: 0; transform: scale(1); }
+}
+:root[data-vt="shockwave"][data-vt-run] .cine-ring {
+  animation: cine-ring 1.7s var(--vt-ease) both;
+}
+
+/* Rift: as the sun goes down, a line of light runs out along Dune's horizon
+   from the spot where it set, then thickens just before the doors open.
+   --hz-x / --hz-y are that spot, set by ThemeProvider. */
+.cine-seam {
+  left: 0;
+  right: 0;
+  top: var(--hz-y, 50vh);
+  height: 2px;
+  margin-top: -1px;
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: var(--hz-x, 50vw) 50%;
+  background: linear-gradient(
+    to right,
+    transparent 0,
+    rgb(var(--doom)) 7%,
+    rgb(var(--doom-soft)) calc(var(--hz-x, 50vw) - 26vw),
+    rgb(var(--flare-core)) var(--hz-x, 50vw),
+    rgb(var(--doom-soft)) calc(var(--hz-x, 50vw) + 10vw),
+    transparent 100%
+  );
+  box-shadow:
+    0 0 14px 3px rgb(var(--doom) / 0.85),
+    0 0 80px 22px rgb(var(--doom) / 0.35);
+}
+@keyframes cine-horizon {
+  0%   { opacity: 0; transform: scaleX(0); }
+  14%  { opacity: 1; }
+  100% { opacity: 1; transform: scaleX(1); }
+}
+@keyframes cine-seam {
+  0%   { opacity: 1; transform: scaleY(1); }
+  50%  { opacity: 1; transform: scaleY(1); }
+  100% { opacity: 1; transform: scaleY(5); }
+}
+/* The sun meets the horizon about 7s into the 10s time-lapse. */
+.site-theme[data-phase="timelapse"] .cine-seam {
+  animation: cine-horizon 3s cubic-bezier(0.45, 0, 0.2, 1) 7s both;
+}
+.site-theme[data-phase="rift"] .cine-seam {
+  animation: cine-seam 2.4s cubic-bezier(0.5, 0, 0.2, 1) both;
+}
+
+/* Two bright edges riding the doors as they open, up and down. */
+.cine-rift-edge {
+  left: 0;
+  right: 0;
+  height: 16vmin;
+  opacity: 0;
+}
+.cine-rift-edge.t {
+  top: var(--vt-y, 50vh);
+  background: linear-gradient(180deg, rgb(var(--doom-soft)) 0, rgb(var(--doom) / 0.4) 14%, transparent 100%);
+}
+.cine-rift-edge.b {
+  top: calc(var(--vt-y, 50vh) - 16vmin);
+  background: linear-gradient(0deg, rgb(var(--doom-soft)) 0, rgb(var(--doom) / 0.4) 14%, transparent 100%);
+}
+@keyframes cine-edge-t {
+  0%   { opacity: 1; transform: translateY(0); }
+  70%  { opacity: 1; }
+  100% { opacity: 0; transform: translateY(calc(-1 * var(--vt-y, 50vh))); }
+}
+@keyframes cine-edge-b {
+  0%   { opacity: 1; transform: translateY(0); }
+  70%  { opacity: 1; }
+  100% { opacity: 0; transform: translateY(calc(100vh - var(--vt-y, 50vh))); }
+}
+:root[data-vt="rift"][data-vt-run] .cine-rift-edge.t {
+  animation: cine-edge-t 1.3s var(--vt-ease) both;
+}
+:root[data-vt="rift"][data-vt-run] .cine-rift-edge.b {
+  animation: cine-edge-b 1.3s var(--vt-ease) both;
+}
+
+/* No View Transitions API: a quick full-screen flash hides the swap. */
+.cine-flash {
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0.85), rgb(var(--c-accent) / 0.9) 60%);
+}
+@keyframes cine-flash {
+  0%   { opacity: 0; }
+  26%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+:root[data-vt-fallback] .cine-flash {
+  animation: cine-flash 1s ease both;
+}
+
+/* -------------------------------------------------------- 4 hero stage */
+
+.stage {
+  /* One screen tall: the scene is framed for the first thing a visitor sees,
+     and the hero below it settles onto the page background. */
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: min(100%, 100vh);
+  overflow: hidden;
+  pointer-events: none;
+  background-color: rgb(var(--c-night));
+}
+.stage-poster,
+.stage-canvas,
+.stage-scrim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Painted fallback, shown until the first frame (and if WebGL is missing). */
+.site-theme[data-theme="doomsday"] .stage-poster {
+  background:
+    radial-gradient(circle at 74% 40%, #000 0 8%, rgb(111 191 154 / 0.55) 8.6%, transparent 30%),
+    linear-gradient(180deg, #090e0f 0%, #11201e 50%, #2a4a42 57%, #070b0b 58%, #0a1212 100%);
+}
+.site-theme[data-theme="dune"] .stage-poster {
+  background:
+    radial-gradient(circle at 66% 30%, rgb(255 230 170 / 0.9) 0 2.2%, rgb(255 190 110 / 0.35) 6%, transparent 28%),
+    linear-gradient(180deg, #1b110c 0%, #4a2d1c 38%, #c98a4a 58%, #3a2015 59%, #1a0f09 100%);
+}
+
+.stage-canvas {
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+.stage-canvas.is-ready {
+  opacity: 1;
+}
+
+/* Keeps the headline and the call-to-action readable over any frame of the
+   scene, and lets the hero settle into the page below it. */
+.stage-scrim {
+  background:
+    linear-gradient(90deg, rgb(var(--c-night) / 0.82) 0%, rgb(var(--c-night) / 0.52) 36%, transparent 68%),
+    linear-gradient(0deg, rgb(var(--c-night)) 0%, rgb(var(--c-night) / 0.55) 9%, transparent 26%);
+}
+@media (max-width: 1023px) {
+  .stage-scrim {
+    background:
+      linear-gradient(180deg, rgb(var(--c-night) / 0.6) 0%, rgb(var(--c-night) / 0.35) 55%, transparent 85%),
+      linear-gradient(0deg, rgb(var(--c-night)) 0%, rgb(var(--c-night) / 0.55) 9%, transparent 26%);
+  }
+}
+
+/* The logo medallion: the black sun's disc in Doomsday, a plain medal in Dune. */
+.site-theme[data-theme="doomsday"] .hero-medallion.hero-medallion {
+  background: rgb(var(--c-deep) / 0.97);
+  border-color: rgb(var(--c-accent) / 0.55);
+  box-shadow: 0 0 0 5px rgb(var(--c-deep)), 0 0 0 6px rgb(var(--c-accent) / 0.3);
+  backdrop-filter: none;
+}
+.site-theme[data-theme="dune"] .hero-medallion.hero-medallion {
+  background: rgb(var(--c-deep) / 0.88);
+  border-color: rgb(var(--c-accent) / 0.5);
+  box-shadow: 0 0 0 1px rgb(var(--c-accent) / 0.25);
+}
+
+/* The dial around the medallion. */
+.dial-line {
+  stroke: rgb(var(--c-accent));
+  opacity: 0.6;
+}
+.dial-line.faint {
+  opacity: 0.24;
+}
+.dial-bead {
+  fill: rgb(var(--c-accent-soft));
+}
+@keyframes dial-spin {
+  to { transform: rotate(360deg); }
+}
+.dial-orbit,
+.dial-ticks {
+  transform-box: view-box;
+  transform-origin: 200px 200px;
+}
+.dial-orbit { animation: dial-spin 30s linear infinite; }
+.dial-ticks { animation: dial-spin 300s linear infinite reverse; }
+
+/* --------------------------------------------------- 5 reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .cine {
+    display: none;
+  }
+  .dial-orbit,
+  .dial-ticks {
+    animation: none;
+  }
+  .stage-canvas {
+    transition: none;
+  }
+}

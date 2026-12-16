@@ -1,16 +1,34 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Bowlby_One } from "next/font/google";
+import { Inter, Bowlby_One, Bodoni_Moda, Marcellus } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 
 const inter = Inter({ subsets: ["latin"] });
-// Chunky poster-style display face for headings (GTA VI theme). Exposed as a
-// CSS variable so it is only applied where `.vice-theme` opts in.
-const display = Bowlby_One({
+
+// One heading face per public-site theme. They are exposed as CSS variables
+// and picked up by `.site-theme[data-theme=...]` in app/globals.css, so the
+// admin area never uses them.
+//   doomsday: Bodoni Moda — high-contrast Didone, regal and severe (variable weight)
+//   dune:     Marcellus — flared, monumental, a little ancient
+//   vice:     Bowlby One — the GTA VI poster face (kept for ?theme=vice)
+const displayDoomsday = Bodoni_Moda({
+  style: ["normal", "italic"],
+  subsets: ["latin"],
+  variable: "--font-display-doomsday",
+  display: "swap",
+});
+const displayDune = Marcellus({
   weight: "400",
   subsets: ["latin"],
-  variable: "--font-display",
+  variable: "--font-display-dune",
   display: "swap",
+});
+const displayVice = Bowlby_One({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-display-vice",
+  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -84,7 +102,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    // suppressHydrationWarning: components/theme/ThemeProvider mirrors the
+    // active theme onto <html data-theme> after hydration.
+    <html lang="en" suppressHydrationWarning>
       <head>
         <script
           type="application/ld+json"
@@ -92,7 +112,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${inter.className} ${display.variable} bg-[#0D0620] overflow-y-scroll overflow-x-hidden max-w-[100vw]`}
+        className={`${inter.className} ${displayDoomsday.variable} ${displayDune.variable} ${displayVice.variable} bg-theme-night overflow-y-scroll overflow-x-hidden max-w-[100vw]`}
       >
         {children}
         <Toaster />

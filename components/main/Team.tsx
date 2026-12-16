@@ -160,7 +160,7 @@ const Team = async () => {
 
   return (
     <>
-      <div id="team" className="py-12 pb-24 bg-[#070314]">
+      <div id="team" className="py-12 pb-24 bg-theme-deep">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             {/* <h2 className="text-base text-pink-500 font-semibold tracking-wide uppercase">
@@ -203,7 +203,7 @@ const Team = async () => {
                       <p className="text-yellow-400 font-semibold mb-2">No Team Members Found</p>
                       <p className="text-gray-400 text-sm">{error || 'Loading team members...'}</p>
                       {error && error.includes('admin panel') && (
-                        <a href="/admin" className="mt-4 inline-block bg-indigo-600 hover:bg-pink-600 text-white px-6 py-2 rounded-lg transition-colors">
+                        <a href="/admin" className="mt-4 inline-block bg-theme-accent hover:bg-theme-accent-hover text-theme-on-accent px-6 py-2 rounded-lg transition-colors">
                           Go to Admin Panel
                         </a>
                       )}
