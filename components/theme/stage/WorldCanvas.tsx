@@ -16,9 +16,12 @@ import { DOOM_FRAG, DUNE_FRAG, VERT } from "./glsl";
  *   dune      `burst` 0 -> 1  the figure erodes into blown sand
  *   timelapse `day` 0 -> 1    the sun sets, stars and two moons come out
  *
- * It draws only while the hero is on screen and the tab is visible, scales its
- * resolution down if the GPU is struggling, and falls back to a painted poster
- * (CSS, see theme.css) when WebGL is unavailable.
+ * It shares the GPU with whatever else the visitor is doing (a film on a second
+ * screen, say), so it keeps its appetite small: it draws only while the hero is
+ * on screen and the tab is visible, at a capped frame rate (lower still when the
+ * window is not focused) and a capped resolution, which it scales down further
+ * if the GPU is struggling. It falls back to a painted poster (CSS, see
+ * theme.css) when WebGL is unavailable.
  */
 
 type ProgramInfo = {
@@ -45,6 +48,18 @@ const APPROACH_S = 10; // keep in step with TIMING.approach in lib/theme/config.
 const CAST_RAISE_S = 2.2;
 const BURST_S = 2.8;
 const TIMELAPSE_S = 10;
+
+/** Frames a second, however fast the display refreshes. */
+const FPS_FOCUSED = 30;
+const FPS_UNFOCUSED = 15;
+
+/** Most pixels ever shaded per frame (CSS scales the canvas up to fit). */
+const MAX_PIXELS_WIDE = 1.0e6;
+const MAX_PIXELS_SMALL = 0.8e6;
+
+/** A frame slower than this (ms) lowers the resolution; faster raises it again. */
+const SLOW_FRAME_MS = 12;
+const FAST_FRAME_MS = 5;
 
 const clamp01 = (x: number) => Math.min(Math.max(x, 0), 1);
 const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
@@ -134,7 +149,6 @@ export default function WorldCanvas() {
       alpha: false,
       depth: false,
       stencil: false,
-      powerPreference: "high-performance",
     }) as WebGLRenderingContext | null;
     if (!gl) {
       setFailed(true);
@@ -171,9 +185,14 @@ export default function WorldCanvas() {
     let frames = 0;
     let slow = 0;
     let fast = 0;
+    let resize = false;
     let raf = 0;
     let visible = true;
     let running = false;
+    const pixel = new Uint8Array(4);
+    // Reading a pixel back is the one call that really waits for the GPU:
+    // browsers turn gl.finish() into a plain flush, which returns at once.
+    const waitForGpu = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
 
     const measure = () => {
       const cr = canvas.getBoundingClientRect();
@@ -213,14 +232,15 @@ export default function WorldCanvas() {
       measure();
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const small = layout.W < 700;
-      const maxPx = small ? 0.8e6 : 1.7e6;
+      const maxPx = small ? MAX_PIXELS_SMALL : MAX_PIXELS_WIDE;
       // Dev only: window.__stageQuality = 1 pins full resolution for screenshots.
       const pinned =
         process.env.NODE_ENV !== "production"
           ? (window as unknown as { __stageQuality?: number }).__stageQuality
           : undefined;
       const q = typeof pinned === "number" ? pinned : quality;
-      const scale = Math.min(dpr * q, Math.sqrt(maxPx / (layout.W * layout.H)));
+      // Quality scales the capped size, so backing off always sheds pixels.
+      const scale = Math.min(dpr, Math.sqrt(maxPx / (layout.W * layout.H))) * q;
       const w = Math.max(2, Math.round(layout.W * scale));
       const h = Math.max(2, Math.round(layout.H * scale));
       if (canvas.width !== w || canvas.height !== h) {
@@ -275,8 +295,13 @@ export default function WorldCanvas() {
 
     // ------------------------------------------------------------------ draw
     const draw = (nowMs: number) => {
-      const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastMs) / 1000));
+      const dt = Math.min(0.1, Math.max(0.001, (nowMs - lastMs) / 1000));
       lastMs = nowMs;
+      // Resizing clears the canvas, so it happens here, just before repainting.
+      if (resize) {
+        resize = false;
+        size();
+      }
       const L = live.current;
       const still = L.reduced;
       if (!still) advanceState(nowMs, dt);
@@ -309,43 +334,51 @@ export default function WorldCanvas() {
       gl.uniform1f(u.u_burst, S.burst);
       gl.uniform1f(u.u_intro, S.intro);
       gl.uniform1f(u.u_yh, layout.yh);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-      // Every so often, wait for the GPU and time this frame. (Timing the gap
-      // between frames would blame a throttled display for a slow shader.) Back
-      // off the resolution if a frame costs too much, creep back up if it is cheap.
       frames += 1;
       if (frames % 120 === 0) measure();
-      if (frames % 24 === 0) {
-        const t = performance.now();
-        gl.finish();
-        const cost = performance.now() - t;
-        if (cost > 20) {
-          slow += 1;
-          fast = 0;
-        } else if (cost < 6) {
-          fast += 1;
-          slow = 0;
-        } else {
-          slow = 0;
-          fast = 0;
-        }
-        if (slow >= 2 && quality > 0.5) {
-          quality = Math.max(0.5, quality * 0.8);
-          slow = 0;
-          size();
-        } else if (fast >= 6 && quality < 1) {
-          quality = Math.min(1, quality * 1.15);
-          fast = 0;
-          size();
-        }
+
+      // Every so often, time this frame on the GPU. (Timing the gap between
+      // frames would blame a throttled display for a slow shader.) Back off the
+      // resolution if a frame costs too much, creep back up if it is cheap.
+      const timed = frames % 24 === 0;
+      let t = 0;
+      if (timed) {
+        waitForGpu(); // clear the queue so only this frame is on the clock
+        t = performance.now();
+      }
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (!timed) return;
+      waitForGpu();
+      const cost = performance.now() - t;
+      if (cost > SLOW_FRAME_MS) {
+        slow += 1;
+        fast = 0;
+      } else if (cost < FAST_FRAME_MS) {
+        fast += 1;
+        slow = 0;
+      } else {
+        slow = 0;
+        fast = 0;
+      }
+      if (slow >= 2 && quality > 0.5) {
+        quality = Math.max(0.5, quality * 0.8);
+        slow = 0;
+        resize = true;
+      } else if (fast >= 6 && quality < 1) {
+        quality = Math.min(1, quality * 1.15);
+        fast = 0;
+        resize = true;
       }
     };
 
     const loop = (now: number) => {
       raf = 0;
       if (!running) return;
-      draw(now);
+      // The display may tick at 144Hz or more: skip the ticks we don't need.
+      // (The 1ms of slack stops a 60Hz display from landing a tick late.)
+      const fps = document.hasFocus() ? FPS_FOCUSED : FPS_UNFOCUSED;
+      if (now - lastMs >= 1000 / fps - 1) draw(now);
       raf = requestAnimationFrame(loop);
     };
     const start = () => {
@@ -395,7 +428,7 @@ export default function WorldCanvas() {
 
     const ro = new ResizeObserver(() => {
       size();
-      if (!running) draw(performance.now());
+      draw(performance.now()); // at once: the next loop frame may be a while off
     });
     ro.observe(wrap);
 
